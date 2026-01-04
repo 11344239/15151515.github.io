@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nice 智能商店 - 2026 旗艦版</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+    <div id="photo-viewer" onclick="closePhoto()">
+        <img id="viewer-img" src="" onclick="event.stopPropagation()"> <div id="viewer-close">關閉</div>
+    </div>
+
+    <div id="login-overlay">
+        <div class="login-box">
+            <h2 style="color: var(--primary); text-align: center;">Nice 智能商店</h2>
+            <div id="view-login">
+                <div class="input-group"><input type="text" id="login-name" placeholder="您的姓名 (僅限中文或原住民姓名)"></div>
+                <div class="input-group"><input type="tel" id="login-phone" placeholder="電話號碼 (10碼數字)" maxlength="10"></div>
+                <div class="input-group"><input type="text" id="login-address" placeholder="收件地址 (僅限中文)"></div>
+                <button class="btn-buy" style="margin-top: 10px;" onclick="handleLogin()">登入 / 開啟生活</button>
+                <div class="switch-link" onclick="toggleView('register')">尚未註冊</div>
+            </div>
+            <div id="view-register" style="display: none;">
+                <div class="input-group"><input type="text" id="reg-account" placeholder="姓名 (僅限中文或原住民姓名)"></div>
+                <div id="err-name" class="error-msg"></div>
+                <div class="input-group"><input type="email" id="reg-email" placeholder="電子郵件 (@gmail.com)"></div>
+                <div id="err-email" class="error-msg"></div>
+                <div class="input-group"><input type="tel" id="reg-phone" placeholder="電話號碼 (10碼數字)" maxlength="10"></div>
+                <div id="err-phone" class="error-msg"></div>
+                <div class="input-group"><input type="text" id="reg-pass" placeholder="設定密碼 (需含中英文，至少8碼)"></div>
+                <div id="err-pass" class="error-msg"></div>
+                <button class="btn-buy" style="margin-top: 10px;" onclick="handleSignUp()">立即註冊</button>
+                <div class="switch-link" onclick="toggleView('login')">已經有帳號？點此登入</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="sidebar-mask" id="mask" onclick="toggleSidebar()"></div>
+    <div id="sidebar">
+        <h3 style="margin-top: 0">帳戶設定</h3>
+        <div class="sidebar-item" onclick="openModal('m-pay')">💳 支付設定 (銀行卡)</div>
+        <div class="sidebar-item" onclick="realNameVerify()">🆔 身份認證</div>
+        <div class="sidebar-item" onclick="openModal('m-priv')">🔒 隱私政策</div>
+        <div class="sidebar-item" onclick="openModal('m-feed')">📢 反饋建議</div>
+        <div class="sidebar-item" onclick="openModal('m-report')">⚖️ 維權投訴</div>
+        <div class="sidebar-item" onclick="logout()" style="color: var(--danger); margin-top: 30px; border-top: 1px solid #eee;">🔄 登出並返回訪客</div>
+    </div>
+
+    <div id="m-pay" class="modal">
+        <div class="close-x" onclick="closeModal('m-pay')">×</div>
+        <h3>銀行卡管理</h3>
+        <div id="card-list"></div>
+        <div style="margin-top: 20px; border-top: 1px solid #eee; padding-top: 15px;">
+            <h4 style="margin: 0 0 10px 0; color: #666;">新增卡片</h4>
+            <input type="text" id="new-card" placeholder="輸入卡號 (16碼)" maxlength="16" style="width:100%; padding:10px; margin-bottom: 10px; box-sizing: border-box; border: 1px solid #ddd; border-radius: 6px;">
+            <div style="display: flex; gap: 10px;">
+                <input type="tel" id="new-expiry" placeholder="期限 (MMYY)" maxlength="4" style="flex: 1; padding:10px; box-sizing: border-box; border: 1px solid #ddd; border-radius: 6px;">
+                <input type="text" id="new-cvv" placeholder="CVV" maxlength="3" style="flex: 1; padding:10px; box-sizing: border-box; border: 1px solid #ddd; border-radius: 6px;">
+            </div>
+        </div>
+        <button class="btn-buy" style="margin-top: 15px;" onclick="saveCard()">保存銀行卡</button>
+    </div>
+
+    <div id="m-checkout" class="modal" style="background: #f5f5f5;">
+        <div class="close-x" onclick="closeModal('m-checkout')">×</div>
+        <h3>結帳確認</h3>
+        <div class="checkout-section">
+            <div class="section-title">📍 收件資訊</div>
+            <div class="address-box">
+                <div style="font-size: 1.5em;">🏠</div>
+                <div>
+                    <div style="font-weight: bold; color: var(--text);"><span id="chk-name"></span> <span id="chk-phone"></span></div>
+                    <div id="chk-addr" style="margin-top: 2px;"></div>
+                </div>
+            </div>
+        </div>
+        <div class="checkout-section">
+            <div class="section-title">🛍️ 訂單商品</div>
+            <div id="checkout-list"></div>
+        </div>
+        <div class="checkout-section">
+            <div class="section-title">🎫 優惠與折抵</div>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 10px;">
+                <span>優惠券</span>
+                <select id="use-coupon" onchange="updateCheckoutTotal()" style="padding: 5px; border-radius: 4px; border: 1px solid #ddd;">
+                    <option value="none">不使用</option>
+                </select>
+            </div>
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span>Nice幣折抵 (持有 <span id="checkout-coin-bal" style="font-weight:bold; color:var(--primary)">0</span>)</span>
+                <div style="display:flex; align-items:center; gap:5px;">
+                    <span style="color:#666; font-size:0.8em;">-$</span>
+                    <input type="number" id="use-coins" min="0" value="0" style="width:60px; padding: 5px; border-radius: 4px; border: 1px solid #ddd; text-align:right;" onchange="updateCheckoutTotal()" oninput="updateCheckoutTotal()">
+                </div>
+            </div>
+        </div>
+        <div class="checkout-section">
+            <div class="section-title">🚚 配送方式</div>
+            <div style="display:flex; justify-content:space-between; font-size:0.9em;">
+                <span>Nice 專屬宅配</span>
+                <span style="font-weight:bold;">$<span id="display-ship-fee">60</span></span>
+            </div>
+            <div style="font-size:0.75em; color:var(--secondary); margin-top:5px;">預計 2-3 天內送達</div>
+        </div>
+        <div class="checkout-section">
+            <div class="section-title">💳 付款方式</div>
+            <select id="pay-method" class="pay-select" onchange="renderBill()">
+                <option value="cod">💵 貨到付款</option>
+            </select>
+        </div>
+        <div class="checkout-section">
+            <div class="section-title">🧾 金額明細</div>
+            <div class="bill-row"><span>商品小計</span><span>$<span id="bill-sub">0</span></span></div>
+            <div class="bill-row"><span>運費</span><span>$<span id="bill-ship">60</span></span></div>
+            <div class="bill-row" style="color:var(--primary);"><span>折扣 (Nice幣)</span><span>-$<span id="bill-discount">0</span></span></div>
+            <div class="bill-total"><span>應付總額</span><span>$<span id="bill-total">0</span></span></div>
+        </div>
+        <div style="margin-top: 10px; font-size: 0.8em; color: #999; display: flex; align-items: center; gap: 5px;">
+            <input type="checkbox" id="agree-policy" checked>
+            <label for="agree-policy">我已閱讀並同意 <span style="color:var(--primary); text-decoration: underline;" onclick="openModal('m-priv')">隱私權政策</span></label>
+        </div>
+        <button class="btn-buy" style="margin-top: 15px; background: linear-gradient(90deg, #e74c3c, #c0392b);" onclick="submitOrder()">提交訂單</button>
+    </div>
+
+    <div id="m-orders" class="modal">
+        <div class="close-x" onclick="closeModal('m-orders')">×</div>
+        <h3 id="order-title">訂單列表</h3>
+        <div id="order-list-content"></div>
+    </div>
+
+    <div id="m-about" class="modal">
+        <div class="close-x" onclick="closeModal('m-about')">×</div>
+        <h3>關於我們</h3>
+        <div class="member-grid">
+            <div class="member-card">
+                <img src="images/member1.jpg" class="member-photo" alt="組員1" onclick="openPhoto(this.src)" onerror="this.src='https://via.placeholder.com/70'">
+                <div class="member-name">張佑丞</div>
+                <div class="member-desc">心得：「這次專題讓我深刻體會到，開發不只是寫程式，更是一種解決問題的過程。作為負責核心架構的組長，我必須在確保購物車邏輯、LocalStorage 存取皆正確的同時，協調團隊的開發進度。印象最深的是在處理非同步資料（如庫存更新）時遇到的瓶頸，經過不斷除錯後終於成功，那種看著功能完美運作的感動，真的讓我確信了『從零到一』的辛苦是非常值得的。」</div>
+            </div>
+            <div class="member-card">
+                <img src="images/member4.jpg" class="member-photo" alt="組員2" onclick="openPhoto(this.src)" onerror="this.src='https://via.placeholder.com/70'">
+                <div class="member-name">邱復棠</div>
+                <div class="member-desc">心得：「在這次網站製作中，我主要負責網站整體架構的規劃與設計，包括頁面之間的關聯、功能分配與使用流程的安排。在設計過程中，我先繪製網站架構圖，確保使用者能夠直覺地瀏覽與操作。同時，我也負責實際的試錯與調整，例如測試不同版面配置、導覽方式與功能流程，找出可能影響使用體驗的問題，並不斷修正與優化，讓網站整體結構更穩定、操作更順暢。」</div>
+            </div>
+            <div class="member-card">
+                <img src="images/member3.jpg" class="member-photo" alt="組員3" onclick="openPhoto(this.src)" onerror="this.src='https://via.placeholder.com/70'">
+                <div class="member-name">王釧</div>
+                <div class="member-desc">心得：「在這次網站製作中，我主要負責視覺設計與電商介面的規劃。我從整體的架構圖出發，將抽象的功能轉化為具體的視覺配置，確保使用者在瀏覽時能感受到整潔、專業的電商美感。在設計過程中，我特別注重購物體驗的視覺引導，例如將商品卡片設定為精緻的排版，並透過色彩與按鈕位置的微調，讓「想要」與「購買」的操作更加直覺、流暢。
+
+同時，我也負責大量的視覺試錯與版面調整。我測試了多種導覽方式與色彩配色，找出最能減輕使用者視覺負擔的方案。針對「Nice 社群」的動態呈現與「個人中心」的資產管理，我反覆優化視覺分層，讓資訊雖然豐富卻不顯凌亂。透過不斷修正細節與優化介面穩定度，我成功將電商的商業邏輯與現代感視覺完美結合，打造出一個既美觀又好操作的數位購物環境。」</div>
+            </div>
+            <div class="member-card">
+                <img src="images/member5.jpg" class="member-photo" alt="組員4" onclick="openPhoto(this.src)" onerror="this.src='https://via.placeholder.com/70'">
+                <div class="member-name">黃凱</div>
+                <div class="member-desc">心得：「在這份網站作業中，我主要是負責處理網站的功能企劃與設計，其中包含功能需求的發想、使用情境的規劃，以及各項功能如何解決使用者需求。在製作企劃過程中，我會先思考目標使用者可能遇到的問題，再將想法轉化為具體的功能規格，作為後續設計與開發的依據，讓網站不只是外觀完整，也具備實際可用的功能。」</div>
+            </div>
+        </div>
+    </div>
+
+    <div id="m-journey" class="modal">
+        <div class="close-x" onclick="closeModal('m-journey')">×</div>
+        <h3>辛酸歷程</h3>
+        <div class="journey-text">
+            <p>這是一個充滿血淚的開發故事...</p>
+            <p>開發過程中，最崩潰的就是 JavaScript 的邏輯...</p>
+            <p style="text-align: right; font-weight: bold; margin-top: 20px;">—— Nice 開發團隊 敬上</p>
+        </div>
+    </div>
+
+    <div id="m-priv" class="modal">
+        <div class="close-x" onclick="closeModal('m-priv')">×</div>
+        <h3>隱私權政策</h3>
+        <div class="policy-content">
+            <p>歡迎您使用 Nice 智能商店...</p>
+            <h4>1. 資料收集</h4>
+            <p>當您註冊或使用本服務時...</p>
+            <p style="margin-top: 20px; font-size: 0.8em; color: #999;">最後更新日期：2026年1月1日</p>
+        </div>
+    </div>
+
+    <div id="m-feed" class="modal">
+        <div class="close-x" onclick="closeModal('m-feed')">×</div>
+        <h3>反饋建議</h3>
+        <textarea id="feed-content" placeholder="請告訴我們您的想法..." style="width:100%; height:150px; padding:10px;"></textarea>
+        <button class="btn-buy" style="margin-top:10px;" onclick="submitFeed()">送出</button>
+    </div>
+
+    <div id="m-report" class="modal">
+        <div class="close-x" onclick="closeModal('m-report')">×</div>
+        <h3>維權投訴</h3>
+        <select id="report-type" style="width:100%; padding:10px; border-radius:6px; border:1px solid #ddd; margin-bottom:15px;">
+            <option>商品品質問題</option>
+            <option>發貨延遲</option>
+            <option>其他原因</option>
+        </select>
+        <textarea id="report-text" placeholder="請描述您遇到的問題..." maxlength="200" oninput="updateCharCount(this)" style="width:100%; height:100px; padding:10px; border-radius:6px; border:1px solid #ddd; resize:none;"></textarea>
+        <div style="text-align:right; font-size:0.8em; color:#999; margin-bottom:10px;"><span id="char-count">0</span>/200</div>
+        <button class="btn-buy" onclick="submitReport()">發起維權</button>
+    </div>
+
+    <header>
+        <div class="header-top">
+            <div style="font-weight: bold; color: var(--primary); font-size: 1.2em;">Nice</div>
+            <div id="header-label" style="font-weight: bold;">首頁</div>
+            <div style="cursor: pointer; font-size: 1.2em;" onclick="toggleSidebar()">☰</div>
+        </div>
+        <div class="search-container" id="search-bar-ui" style="display:none;">
+            <input type="text" id="shopSearch" placeholder="搜尋商品..." oninput="resetPageAndSearch()" onchange="saveSearch(this.value)">
+        </div>
+        <div id="search-history-box"></div>
+    </header>
+
+    <section id="page-nice" class="active">
+        <div class="card" style="padding: 15px;">
+            <textarea id="post-input" placeholder="分享你的智能生活..." style="width:100%; height:60px; border:none; outline:none; font-size:15px; resize:none;"></textarea>
+            <input type="text" id="post-img" placeholder="圖片網址 (選填)..." style="width:100%; padding:8px 0; border:none; border-top:1px solid #f0f0f0; margin-top:10px; outline:none; font-size:13px;">
+            <input type="file" id="post-file" accept="image/*" style="margin-top:10px; font-size: 13px; width: 100%;">
+            <button class="btn-buy" onclick="createPost()" style="margin-top: 10px;">發佈貼文</button>
+        </div>
+        <div id="feed-list"></div>
+    </section>
+
+    <section id="page-shop">
+        <div class="card" style="padding: 15px; background: linear-gradient(90deg, #3498db, #2ecc71); color: white; display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+            <div>Nice幣: <b id="coin-val">0</b> <small>(簽到領幣)</small></div>
+            <button onclick="sign()" id="sign-btn" style="background:white; color:var(--primary); border:none; padding:5px 12px; border-radius:15px; font-weight:bold;">簽到</button>
+        </div>
+        <div id="shop-list"></div>
+        <div class="pagination-ctrl" id="pagination-ui">
+            <button class="page-btn" onclick="changePage(-1)" id="btn-prev">❮ 上一頁</button>
+            <span class="page-num" id="page-indicator">第 1 頁</span>
+            <button class="page-btn" onclick="changePage(1)" id="btn-next">下一頁 ❯</button>
+        </div>
+    </section>
+
+    <section id="page-cart">
+        <div class="card" style="padding: 15px;">
+            <h3 style="margin-top:0">我的購物車</h3>
+            <div id="cart-items"></div>
+            <div class="checkout-bar">
+                <span>總計: $<span id="cart-total">0</span></span>
+                <button class="btn-buy" style="width: auto; padding: 10px 25px;" onclick="preCheckout()">去結帳</button>
+            </div>
+        </div>
+    </section>
+
+    <section id="page-me">
+        <div class="card" style="padding: 20px; display: flex; align-items: center; gap: 15px;">
+            <div id="u-av" style="width:60px; height:60px; background:var(--primary); color:white; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:1.5em; font-weight:bold;">N</div>
+            <div><h3 id="u-name" style="margin:0">訪客</h3><p id="u-phone" style="font-size:0.8em; color:gray;"></p></div>
+        </div>
+        <div class="card" style="display: grid; grid-template-columns: repeat(5, 1fr); padding: 15px 0; text-align: center; font-size: 0.7em;">
+            <div onclick="navTo('cart', document.querySelectorAll('.nav-item')[2])" style="cursor:pointer">💳<br>待付款</div>
+            <div onclick="openOrderList('ship')" style="cursor:pointer">📦<br>待發貨</div>
+            <div onclick="openOrderList('receive')" style="cursor:pointer">🚚<br>待收貨</div>
+            <div onclick="openOrderList('review')" style="cursor:pointer">⭐<br>評價</div>
+            <div onclick="openModal('m-report')" style="cursor:pointer; color:var(--danger)">🔙<br>退貨售後</div>
+        </div>
+        <div class="card">
+            <div style="padding: 15px; border-bottom: 1px solid #f9f9f9;" onclick="toggleList('wish-list-box')">❤️ 想要清單 <span id="wish-count" style="float:right; color:#ccc;">0 ></span></div>
+            <div id="wish-list-box" style="display:none; padding:10px;"></div>
+            <div style="padding: 15px;" onclick="toggleList('owned-list-box')">📦 我擁有的 <span id="owned-count" style="float:right; color:#ccc;">0 ></span></div>
+            <div id="owned-list-box" style="display:none; padding:10px;"></div>
+        </div>
+    </section>
+
+    <footer class="site-footer">
+        <div class="footer-link" onclick="openModal('m-about')">關於我們</div>
+        <div class="footer-center">© 2026 NICE.</div>
+        <div class="footer-link" onclick="openModal('m-journey')">辛酸歷程</div>
+    </footer>
+
+    <div class="bottom-nav">
+        <div class="nav-item active" onclick="navTo('nice', this)"><i>💬</i>Nice</div>
+        <div class="nav-item" onclick="navTo('shop', this)"><i>🛍️</i>購買</div>
+        <div class="nav-item" onclick="navTo('cart', this)"><i>🛒</i>購物車</div>
+        <div class="nav-item" onclick="navTo('me', this)"><i>👤</i>我</div>
+    </div>
+
+    <script src="js/data.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
